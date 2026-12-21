@@ -1,19 +1,26 @@
-// How the website talks to the Python server (backend/server.py).
+// How the website talks to the Python server (indian-day-trader-skill/backend/server.py).
+
+const OFFLINE = 'Cannot reach the Python server. In the indian-day-trader-skill folder run: python backend/server.py'
 
 async function call(url, options) {
   let res
   try {
     res = await fetch(url, options)
   } catch {
-    throw new Error('Cannot reach the Python server. Start it with: python backend/server.py')
+    throw new Error(OFFLINE)
   }
   const data = await res.json().catch(() => ({}))
+  if (res.status === 401 && !url.startsWith('/api/auth/')) {
+    window.dispatchEvent(new Event('auth:expired'))     // the session ended: AuthContext shows the login page
+  }
   if (!res.ok) {
     // the dev proxy answers 5xx with no JSON when the Python server is not running
     if (res.status >= 500 && !data.error) {
-      throw new Error('Cannot reach the Python server. Start it with: python backend/server.py')
+      throw new Error(OFFLINE)
     }
-    throw new Error(data.error || `Server error ${res.status}`)
+    const err = new Error(data.error || `Server error ${res.status}`)
+    err.status = res.status
+    throw err
   }
   return data
 }
@@ -28,3 +35,11 @@ export const runStep = (id, params = {}) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
   })
+
+const post = (url, body) =>
+  call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export const getMe = () => call('/api/auth/me')
+export const login = (email, password) => post('/api/auth/login', { email, password })
+export const register = (form) => post('/api/auth/register', form)
+export const logout = () => post('/api/auth/logout', {})

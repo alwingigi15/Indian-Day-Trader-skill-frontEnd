@@ -10,12 +10,15 @@ you run in the terminal, and those tools never place orders.
 
 ```
 Documents/indian-day-trader-skill/
-├── indian-day-trader-skill/    ← the trading tools (unchanged)
+├── indian-day-trader-skill/    ← the trading tools
+│   └── backend/                ← the Python server (lives with the tools it runs)
+│       ├── .env                ← PostgreSQL details for the logins (git-ignored, never commit it)
+│       ├── auth.py             ← register / log in / log out, stored in PostgreSQL
+│       ├── requirements.txt    ← psycopg (the PostgreSQL driver)
+│       ├── commands.py         ← the list of buttons and the command each runs
+│       └── server.py           ← the Python bridge
 └── trader-web/                 ← this website
     ├── start.bat               ← double-click to start everything
-    ├── backend/
-    │   ├── commands.py         ← the list of buttons and the command each runs
-    │   └── server.py           ← the Python bridge (built-in Python only)
     └── frontend/               ← the React website (Vite + React 19)
         ├── index.html
         ├── vite.config.js      ← sends /api/... to the Python server
@@ -30,6 +33,34 @@ Documents/indian-day-trader-skill/
             ├── components/     ← StepCard, Terminal, PriceLadder, OddsBar, DayProgress, ui
             └── pages/          ← Dashboard, Steps, Results, NotFound
 ```
+
+## Accounts (log in / register)
+
+The website opens on a **Log in** page. Everything else (and every `/api/...`
+call except the four below) needs a login.
+
+| Screen | Fields |
+|---|---|
+| **Register** | Name, Date of birth (the **Age** box fills itself in), Email, Password. Under 18 cannot register: the button locks on the page, the server refuses with 403, and the database has a check that blocks it too |
+| **Log in** | Email and password. 5 wrong passwords for one email = wait 15 minutes |
+
+| API | What it does |
+|---|---|
+| `POST /api/auth/register` | `{name, dob: "YYYY-MM-DD", email, password}` → creates the account and logs in |
+| `POST /api/auth/login` | `{email, password}` → logs in |
+| `POST /api/auth/logout` | ends the session |
+| `GET /api/auth/me` | the logged-in user (with age), or 401 |
+
+Stored in the PostgreSQL database from `backend/.env` (`DB_HOST`, `DB_PORT`,
+`DB_USER`, `DB_PASSWORD`, `DB_NAME`, `SSL_MODE`). The server creates the tables
+on first start:
+
+- `users`: id, name, dob, email (unique, any case), password_hash, created_at, last_login_at.
+  Age is not stored (it would go stale); it is worked out from `dob`.
+- `sessions`: a SHA-256 of each login token, the user, and when it expires (7 days).
+
+Passwords are stored only as a salted **scrypt** hash. The browser keeps the
+login in an `HttpOnly`, `SameSite=Strict` cookie.
 
 ## The three screens
 
@@ -47,11 +78,14 @@ today, amber = an old result from another day.
 
 You need **Python 3.8+** (you have 3.15) and **Node.js 20+** (you have 20.16).
 
-### First time only: install the website's packages
+### First time only: install the packages
 ```
-cd trader-web\frontend
+cd indian-day-trader-skill
+python -m pip install -r backend\requirements.txt
+cd ..\trader-web\frontend
 npm install
 ```
+PostgreSQL must be running with the details in `backend/.env`.
 
 ### Every day: the easy way
 Double-click **`start.bat`**. It opens the Python server in its own window,
@@ -61,7 +95,7 @@ starts the website, and opens it in your browser at **http://localhost:5173**.
 
 | Terminal 1: the Python server | Terminal 2: the website |
 |---|---|
-| `cd trader-web` | `cd trader-web\frontend` |
+| `cd indian-day-trader-skill` | `cd trader-web\frontend` |
 | `python backend\server.py` | `npm run dev` |
 
 Then open **http://localhost:5173**.
@@ -70,7 +104,7 @@ Then open **http://localhost:5173**.
 ```
 cd trader-web\frontend
 npm run build
-cd ..
+cd ..\..\indian-day-trader-skill
 python backend\server.py
 ```
 Then open **http://127.0.0.1:8000**. The Python server shows the built website
@@ -80,7 +114,8 @@ too. Run `npm run build` again after you change the React code.
 
 | Setting | How | Default |
 |---|---|---|
-| Where the tools are | environment variable `TRADER_ROOT` | `../indian-day-trader-skill` |
+| Where the tools are | environment variable `TRADER_ROOT` | the folder that holds `backend/` |
+| Where the website is | environment variable `TRADER_WEB` | `../trader-web` next to the tools folder |
 | Server port | environment variable `TRADER_PORT` | `8000` (if you change it, change `vite.config.js` too) |
 | Your trading rules | `trader/config.json` in the tools folder | budget, max loss, `paper: true` |
 
@@ -104,9 +139,12 @@ each exit code means). Restart the server and the button appears on the
 
 | Problem | Fix |
 |---|---|
-| Top bar says **Server offline** | Start `python backend\server.py` (or `start.bat`) |
-| Server says *Cannot find the trading tools* | Keep `trader-web` next to `indian-day-trader-skill`, or set `TRADER_ROOT` |
+| Top bar says **Server offline** | In `indian-day-trader-skill` run `python backend\server.py` (or use `start.bat`) |
+| Server says *Cannot find the trading tools* | Keep `backend` inside `indian-day-trader-skill`, or set `TRADER_ROOT` |
+| `start.bat` says *Cannot find ...\backend\server.py* | Keep `trader-web` and `indian-day-trader-skill` side by side |
 | `fromisoformat` errors in the output | The old Python 3.6 ran it. `python --version` must say 3.8+ |
+| Server says *Cannot use the database* | Start PostgreSQL and check `backend/.env` |
+| Server says *The PostgreSQL driver is missing* | In `indian-day-trader-skill` run `python -m pip install -r backend\requirements.txt` |
 | `Address already in use` | The server is already running in another window |
 | A button stays *Running* for minutes | Normal for "Scan for setups" (~500 stocks). It stops by itself after 10 minutes at most |
 | Results show amber "old" chips | Those steps were not run today. Run them again |

@@ -34,7 +34,7 @@ in the right order and at the right time.
 ```
 You click a button in the browser  (localhost:5173)
         ▼
-trader-web\backend\server.py       (the bridge, always running)
+indian-day-trader-skill\backend\server.py   (the bridge, always running)
         ▼
 runs your real script in  indian-day-trader-skill\indian-day-trader-skill\
    e.g.  python trader-scanner/scan.py daily
@@ -63,7 +63,7 @@ the website shows the output and reads the saved file
 
 **Window 1: the server**
 ```powershell
-cd C:\Users\edwin\Documents\indian-day-trader-skill\trader-web
+cd C:\Users\edwin\Documents\indian-day-trader-skill\indian-day-trader-skill
 python backend\server.py
 ```
 
@@ -501,8 +501,8 @@ universe.txt → watchlist.json → entry.json → plan.json → timemachine.jso
 | Problem | Fix |
 |---|---|
 | `npm error ... Could not read package.json` | Run `npm run dev` inside **`trader-web\frontend`**, not `trader-web`. |
-| Top bar says **Server offline** | Start `python backend\server.py` from `trader-web` (or use `start.bat`). |
-| *Cannot find the trading tools* | Keep `trader-web` next to the inner `indian-day-trader-skill` folder, or set `$env:TRADER_ROOT`. |
+| Top bar says **Server offline** | Start `python backend\server.py` from the inner `indian-day-trader-skill` folder (or use `start.bat`). |
+| *Cannot find the trading tools* | Keep `backend` inside the inner `indian-day-trader-skill` folder, or set `$env:TRADER_ROOT`. |
 | `Address already in use` | The server is already running in another window. Use that one. |
 | A button is 🔒 locked | The card says *"Do an earlier step first: … is missing"*. Run the step that creates that file. |
 | Amber "old" date chips | Those results are from another day. Run those steps again. |

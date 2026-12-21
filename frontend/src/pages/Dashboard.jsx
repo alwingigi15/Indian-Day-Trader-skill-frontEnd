@@ -105,7 +105,7 @@ export default function Dashboard() {
     return (
       <Callout tone="bad">
         {error}
-        <br />Open a terminal in the trader-web folder and run: <code>python backend/server.py</code>
+        <br />Open a terminal in the indian-day-trader-skill folder (the one with the tools) and run: <code>python backend/server.py</code>
       </Callout>
     )
   }
