@@ -1,16 +1,17 @@
 // How the website talks to the Python server (indian-day-trader-skill/backend/server.py).
 
 const OFFLINE = 'Cannot reach the Python server. In the indian-day-trader-skill folder run: python backend/server.py'
+const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '')
 
-async function call(url, options) {
+async function call(path, options) {
   let res
   try {
-    res = await fetch(url, options)
+    res = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options })
   } catch {
     throw new Error(OFFLINE)
   }
   const data = await res.json().catch(() => ({}))
-  if (res.status === 401 && !url.startsWith('/api/auth/')) {
+  if (res.status === 401 && !path.startsWith('/api/auth/')) {
     window.dispatchEvent(new Event('auth:expired'))     // the session ended: AuthContext shows the login page
   }
   if (!res.ok) {
