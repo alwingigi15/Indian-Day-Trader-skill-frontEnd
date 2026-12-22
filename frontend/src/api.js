@@ -1,7 +1,9 @@
 // How the website talks to the Python server (indian-day-trader-skill/backend/server.py).
 
 const OFFLINE = 'Cannot reach the Python server. In the indian-day-trader-skill folder run: python backend/server.py'
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '')
+// In local Vite development, use relative URLs so vite.config.js proxies /api
+// to the Python server on port 8000. Deployed builds use VITE_API_URL.
+const API_BASE = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '' : 'http://localhost:5000')).replace(/\/$/, '')
 
 async function call(path, options) {
   let res
